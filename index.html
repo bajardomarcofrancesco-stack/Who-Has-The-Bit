@@ -304,10 +304,17 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -2; background: 
 .bar i.above { background: var(--good); }
 .bar .thr { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--ink); opacity: 0.65; }
 /* finale */
-.pcard.unmask { border-color: var(--bad); box-shadow: 0 0 0 3px rgba(184, 53, 42, 0.4), 0 12px 34px rgba(184, 53, 42, 0.4); animation: unmask 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.pcard.unmask { border-color: var(--bad); box-shadow: 0 0 0 3px rgba(184, 53, 42, 0.4), 0 12px 34px rgba(184, 53, 42, 0.4); }
+.pcard.unmask.flipin { animation: unmask 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 @keyframes unmask { 0% { transform: perspective(700px) rotateY(88deg) scale(0.92); opacity: 0.2; } 100% { transform: none; opacity: 1; } }
 .impbadge { display: flex; align-items: center; gap: 6px; color: var(--bad); font-weight: 700; font-size: 13px; margin-top: 4px; }
 .impbadge svg { width: 24px; height: 24px; }
+.finale { min-height: 132px; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; }
+.vring { width: 56px; height: 56px; }
+.vring circle { fill: none; stroke-width: 5; }
+.vring .vb { stroke: var(--sunken); }
+.vring .vf { stroke: var(--accent); stroke-linecap: round; }
+.fin-t { color: var(--muted); font-weight: 600; }
 .verdictcard { text-align: center; padding: 22px 16px; animation: popin 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 .verdictcard h2 { font-size: 24px; }
 .verdictcard .verdict { font-size: 20px; margin-top: 8px; }
@@ -338,6 +345,7 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -2; background: 
 .flip .back p { color: var(--muted); font-size: 15px; }
 .rv-hint { color: #9FB1C7; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .bp, .hero-art .spin, .hero-art .bitg, .prow.new, .verdictcard, .pcard.unmask { animation: none !important; } .flip .face { transition: none; } }
+.pcard .pc-x { min-height: 22px; }
 </style>
 </head>
 <body>
@@ -13453,7 +13461,7 @@ var Core = (function () {
     rows.sort(function (a, b) { if (showStats) return (ordKey(a.id) - ordKey(b.id)) || (a.id < b.id ? -1 : 1); var pa = st[a.id] ? st[a.id].P : -1, pb = st[b.id] ? st[b.id].P : -1; return (pb - pa) || (a.name < b.name ? -1 : 1); });
     var h = '<div class="card"><div class="cardhead"><h2>' + esc(t('players')) + '</h2><span class="hint small">' + esc(t('nplayers', { n: rows.length })) + '</span></div>';
     if (!rows.length) h += '<p class="hint">' + esc(t('nobody')) + '</p>';
-    else if (showStats) h += '<p class="hint small" style="margin-bottom:6px">' + esc(t('boardHint')) + ' ' + esc(t('onlyScore')) + ' ' + esc(t('thrHint')) + '</p>';
+    else if (showStats && pub.phase === 'stats') h += '<p class="hint small" style="margin-bottom:6px">' + esc(t('boardHint')) + ' ' + esc(t('thrHint')) + '</p>';
     var anim = null;
     if (showStats) {
       var ak = (pub.game || 0) + ':' + pub.attempt;
@@ -13466,7 +13474,6 @@ var Core = (function () {
       var s = st[p.id], me = p.id === o.me;
       var tags = (p.bot ? '<span class="tag">' + esc(t('bot')) + '</span>' : '') + (me ? '<span class="tag you">' + esc(t('you')) + '</span>' : '');
       var isImpShown = !!(pub.reveal && o.rv && o.rv.impShown && pub.reveal.impostor === p.id);
-      if (isImpShown) tags += '<span class="tag imp">' + esc(t('impTag')) + '</span>';
       var extra = '';
       if (o.votable && !me) {
         var on = o.vote === p.id;
@@ -13474,7 +13481,7 @@ var Core = (function () {
       }
       if (o.removable && !me) extra = '<button type="button" class="xbtn" data-act="kick" data-pid="' + esc(p.id) + '" title="' + esc(t('removeP')) + '" aria-label="' + esc(t('removeP') + ' ' + p.name) + '">\u2715</button>';
       if (pub.owner === p.id && !pub.reveal) tags += '<span class="tag">' + esc(t('ownerTag')) + '</span>';
-      if (pub.reveal) extra = '<span class="rt">' + esc(t('votes', { n: (o.rv ? o.rv.counts[p.id] : (pub.reveal.tally && pub.reveal.tally[p.id])) || 0 })) + '</span>';
+      if (pub.reveal && ((o.rv ? o.rv.counts[p.id] : (pub.reveal.tally && pub.reveal.tally[p.id])) || 0) > 0) extra = '<span class="rt">' + esc(((o.rv ? o.rv.counts[p.id] : (pub.reveal.tally && pub.reveal.tally[p.id])) || 0) === 1 ? '1 vote' : t('votes', { n: (o.rv ? o.rv.counts[p.id] : (pub.reveal.tally && pub.reveal.tally[p.id])) || 0 })) + '</span>';
 var nmEl = o.viewable ? '<button type="button" class="nmbtn" data-act="view" data-pid="' + esc(p.id) + '" aria-pressed="' + (o.viewPid === p.id) + '">' + esc(p.name) + '</button>' : '<span class="nm">' + esc(p.name) + '</span>';
       if (!showStats) {
         G.seen = G.seen || {}; var isNew = !G.seen[p.id]; G.seen[p.id] = 1; var ic0 = icOf(p);
@@ -13482,17 +13489,30 @@ var nmEl = o.viewable ? '<button type="button" class="nmbtn" data-act="view" dat
       var pct = s ? Math.round(s.P * 100) : 0;
       var hist = s && s.hist && s.hist.length > 1 ? '<span class="rt">' + s.hist.map(fracP).join(' → ') + '</span>' : '';
       var ic = icOf(p), sel = o.viewable && o.viewPid === p.id;
-      h += '<div class="pcard' + (sel ? ' sel' : '') + (me ? ' me' : '') + (isImpShown ? ' unmask' : '') + (anim ? ' anim' : '') + (o.viewable ? ' clk' : '') + '" data-ic="' + ic.shape + '" style="--h:' + ic.hue + (anim ? ';animation-delay:' + (ri * 0.4 - anim.el).toFixed(2) + 's' : '') + '"' + (o.viewable ? ' data-act="view" data-pid="' + esc(p.id) + '"' : '') + '>' +
+      h += '<div class="pcard' + (sel ? ' sel' : '') + (me ? ' me' : '') + (isImpShown ? ' unmask' + (o.rv && !o.rv.done ? ' flipin' : '') : '') + (anim ? ' anim' : '') + (o.viewable ? ' clk' : '') + '" data-ic="' + ic.shape + '" style="--h:' + ic.hue + (anim ? ';animation-delay:' + (ri * 0.4 - anim.el).toFixed(2) + 's' : '') + '"' + (o.viewable ? ' data-act="view" data-pid="' + esc(p.id) + '"' : '') + '>' +
         '<div class="pc-top"><span class="pic">' + icSVG(p) + '</span><div class="pname">' + nmEl + tags + '</div></div>' +
         '<div class="pc-mid"><div class="pc-p"><b>' + (s ? fracP(s.P) : '—') + '</b>' + hist + '</div>' + (isImpShown ? '<div class="impbadge">' + roleGlyph(true) + '<span>' + esc(t('impBadge')) + '</span></div>' : '') + '</div>' +
-        '<div class="bar"><i' + (s && s.P > 5 / 6 + 1e-9 ? ' class="above"' : '') + ' style="width:' + pct + '%"></i><u class="thr" style="left:' + (500 / 6).toFixed(2) + '%"></u></div>' + (extra ? '<div class="pc-x">' + extra + '</div>' : '') + '</div>';
+        '<div class="bar"><i' + (s && s.P > 5 / 6 + 1e-9 ? ' class="above"' : '') + ' style="width:' + pct + '%"></i><u class="thr" style="left:' + (500 / 6).toFixed(2) + '%"></u></div>' + (extra || o.rv ? '<div class="pc-x">' + extra + '</div>' : '') + '</div>';
     });
     return h + (showStats ? '</div>' : '') + '</div>';
   }
   function resultCard(pub) {
     var rv = pub.reveal, imp = rv && pub.players.filter(function (p) { return p.id === rv.impostor; })[0];
-    return '<div class="card verdictcard ' + (rv.honestWin ? 'ok' : 'no') + '"><h2>' + t('resultTitle', { name: esc(imp ? imp.name : '?') }) + '</h2><p class="verdict ' + (rv.honestWin ? 'ok' : 'no') + '">' + esc(t(rv.honestWin ? 'honestWin' : 'impWin')) + '</p></div>';
+    return '<div class="card finale verdictcard ' + (rv.honestWin ? 'ok' : 'no') + '"><h2>' + t('resultTitle', { name: esc(imp ? imp.name : '?') }) + '</h2><p class="verdict ' + (rv.honestWin ? 'ok' : 'no') + '">' + esc(t(rv.honestWin ? 'honestWin' : 'impWin')) + '</p></div>';
   }
+  function finaleCard(pub, rs) {
+    if (rs.done) return resultCard(pub);
+    var C = 2 * Math.PI * 24;
+    return '<div class="card finale"><svg class="vring" viewBox="0 0 56 56" aria-hidden="true" data-t0="' + rs.t0 + '" data-total="' + rs.total + '"><circle class="vb" cx="28" cy="28" r="24"/><circle class="vf" cx="28" cy="28" r="24" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '" transform="rotate(-90 28 28)"/></svg><p class="fin-t">' + esc(t('counting')) + '</p></div>';
+  }
+  function updateVr() {
+    var els = document.querySelectorAll('.vring'), i, C = 2 * Math.PI * 24;
+    for (i = 0; i < els.length; i++) {
+      var p = Math.min(1, Math.max(0, (Date.now() - (+els[i].getAttribute('data-t0'))) / (+els[i].getAttribute('data-total') || 1))), fg = els[i].querySelector('.vf');
+      if (fg) fg.setAttribute('stroke-dashoffset', (C * (1 - p)).toFixed(1));
+    }
+  }
+  setInterval(updateVr, 60);
   // The finale unfolds on every screen: votes land one by one, then the impostor is unmasked, then the verdict.
   function revState(pub) {
     var rv = pub.reveal, key = String(pub.game);
@@ -13505,7 +13525,7 @@ var nmEl = o.viewable ? '<button type="button" class="nmbtn" data-act="view" dat
     var impAt = seq.length * step + 900, doneAt = impAt + 1500, next = n < seq.length ? (n + 1) * step : el < impAt ? impAt : el < doneAt ? doneAt : 0;
     clearTimeout(G.rvTm);
     if (next) G.rvTm = setTimeout(render, Math.max(30, next - el + 20));
-    return { counts: counts, impShown: el >= impAt, done: el >= doneAt };
+    return { counts: counts, impShown: el >= impAt, done: el >= doneAt, t0: G.rvT0, total: doneAt };
   }
 
   /* ----- countdown ----- */
@@ -13586,7 +13606,7 @@ var nmEl = o.viewable ? '<button type="button" class="nmbtn" data-act="view" dat
         [1, 2, 3, 5, 8, 9].map(function (n) { return '<option value="' + n + '"' + (+H.nbots === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
         '</select><button type="button" class="btn ghost" data-act="addbots">' + esc(t('add')) + '</button></div></label></div>' +
         '<div class="startrow"><button type="button" class="btn start" data-act="start"' + (H.players.length < 3 ? ' disabled' : '') + '>' + esc(t('start')) + '</button>' +
-        '<span class="hint">' + esc(t('nplayers', { n: H.players.length })) + (H.players.length < 3 ? ' \u00b7 ' + esc(t('needThree')) : '') + '</span>' +
+        '<span class="hint">' + (H.players.length < 3 ? esc(t('needThree')) : '') + '</span>' +
         '<button type="button" class="linkbtn" data-act="rmbots">' + esc(t('rmBots')) + '</button></div><p class="hint small" style="margin-top:10px">' + esc(t('hintStay')) + '</p></div>';
     } else {
       var ow = pub.players.filter(function (p) { return p.id === pub.owner; })[0];
@@ -13620,14 +13640,14 @@ var nmEl = o.viewable ? '<button type="button" class="nmbtn" data-act="view" dat
       var done = pub.players.filter(function (p) { return p.locked; }).length;
       h = barHTML(pub, t('attempt', { n: pub.attempt }) + ' \u00b7 ' + t('stratStatus', { n: done, m: pub.players.length })) + roleCard() + (P.priv && P.priv.role ? editorCard(pub) : '');
     } else if (pub.phase === 'stats') {
-      h = barHTML(pub, t('statsTitle') + ' \u00b7 ' + t('attempt', { n: pub.attempt })) + roleCard() + myResultCard() + boardHTML(pub, { me: P.id }) + nextCard(pub);
+      h = barHTML(pub, t('statsTitle') + ' \u00b7 ' + t('attempt', { n: pub.attempt })) + myResultCard() + boardHTML(pub, { me: P.id }) + nextCard(pub);
     } else if (pub.phase === 'vote') {
       h = barHTML(pub, t('votesCast', { n: pub.voted, m: humansOf(pub) })) + '<div class="card"><h2>' + esc(t('voteTitle')) + '</h2><p class="hint">' + esc(t('voteHint')) + '</p></div>' + boardHTML(pub, { me: P.id, votable: true, vote: P.vote });
       if (P.vote) { var tp = pub.players.filter(function (p) { return p.id === P.vote; })[0]; if (tp) h += '<p class="hint">' + t('youVoted', { name: esc(tp.name) }) + ' ' + esc(t('waitReveal')) + '</p>'; }
     } else {
       var rs = revState(pub);
-      h = (rs.done ? resultCard(pub) : '<div class="card verdictcard"><h2>' + esc(t('counting')) + '</h2></div>') + boardHTML(pub, { me: P.id, rv: rs }) +
-        (rs.done ? roleCard() + '<div class="row"><button class="btn" type="button" data-act="again">' + esc(t('again')) + '</button><button class="btn ghost" type="button" data-act="leave">' + esc(t('leave')) + '</button></div>' : '');
+      h = finaleCard(pub, rs) + boardHTML(pub, { me: P.id, rv: rs }) +
+        (rs.done ? '<div class="row"><button class="btn" type="button" data-act="again">' + esc(t('again')) + '</button></div>' : '');
     }
     setHTML($('view'), h);
   }
@@ -13693,7 +13713,7 @@ var nmEl = o.viewable ? '<button type="button" class="nmbtn" data-act="view" dat
     n.hidden = !warn; n.className = 'notice warn'; n.textContent = warn ? t('offline') + ' \u00b7 ' + BROKERS[0].name : '';
     if (!ROOM) { setHTML($('view'), landingHTML()); setHTML($('controls'), ''); return; }
     renderPlayerView(); setHTML($('controls'), '');
-    drawScenes(); updateCd(); maybeRoleReveal();
+    drawScenes(); updateCd(); updateVr(); maybeRoleReveal();
   }
 
   /* ---------- 3D scene: states (blue) and effects (orange) in the same R^3, as in the paper's Sec. 7.1 ---------- */
